@@ -5,20 +5,17 @@ Version 0.5. Last updated: 31 December 2026
 ## Plan
 1. **Done:** split into files, remove Tailwind, Google Fonts and the background photo, write these notes.
 2. **Done:** rules rebuilt in `rules.js` with tests. Fixed: the freeze, restarting during an AI turn, bad hole boards, winner stats, the knock-out message, the round number, and the board blanking when resized on the winner screen.
-3. **Next:** fix the AI, and run it in the background so the screen doesn't freeze.
-4. Animation, sound and mute.
+3. **Done:** AI rebuilt in `ai.js` with tests. It uses the real rules, takes winning moves, and runs in the background.
+4. **Next:** animation, sound and mute.
 5. Board shapes and size advice.
 6. Online play.
 7. Music and final polish.
 
 The new rules were played against the original ones, with only the freeze repaired: 1,500 random games gave the same board after every move.
 
-## Known bugs
-Step 3:
-- `simulateMove` in `ai.js` scores a runaway winning chain as the worst possible move, because it does not stop at the win. It should use `playTurn` from `rules.js`, which does.
-- Master misses one-move wins.
+AI levels played against each other on a 6x7 board, two players: Adept beat Novice 100 of 100, Veteran beat Adept 65 of 100, Elite beat Veteran 60 of 60, Master beat Elite 16 of 16. The jump from Veteran to Elite is steep, so a level in between may be worth adding.
 
-Later:
+## Known bugs
 - With 6 players on a phone, the player strip does not scroll to whoever's turn it is.
 - Start stays grey until colours are picked, with no hint why.
 - The board may look soft on phone screens.

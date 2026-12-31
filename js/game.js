@@ -14,10 +14,13 @@ import {
 const AI_PAUSE = 750; // milliseconds, so you can follow what the AI does
 
 let lastInputTime = 0;
+let aiWorker = null;
 
 // Dropping state.game is what stops a game. Anything still waiting on a timer
 // or an animation checks that its own game is still the current one.
 function openSetup() {
+    aiWorker?.terminate();
+    aiWorker = null;
     state.game = null;
     state.explosion = null;
     showSetupScreen();
@@ -57,12 +60,19 @@ function startTurn(game) {
 }
 
 async function playAITurn(game) {
-    await new Promise(resolve => setTimeout(resolve, AI_PAUSE));
-    if (state.game !== game) return;
+    const pause = new Promise(resolve => setTimeout(resolve, AI_PAUSE));
+    const [move] = await Promise.all([askAI(game), pause]);
+    if (state.game === game) playMove(game, move.x, move.y);
+}
 
-    const move = await chooseMove(game);
-    if (state.game !== game) return;
-    playMove(game, move.gridX, move.gridY);
+function askAI(game) {
+    aiWorker ??= new Worker(new URL('./ai-worker.js', import.meta.url), { type: 'module' });
+    return new Promise(resolve => {
+        aiWorker.onmessage = event => resolve(event.data);
+        // If the background worker fails, think here instead. The screen may stick.
+        aiWorker.onerror = () => resolve(chooseMove(game));
+        aiWorker.postMessage(game);
+    });
 }
 
 function handlePlayerClick(event) {

@@ -87,6 +87,16 @@ export function createGame(grid, players, firstPlayerIndex = 0) {
     };
 }
 
+// A separate copy, so moves can be tried out without touching the real game.
+export function cloneGame(game) {
+    const players = game.players.map(player => ({ ...player }));
+    return { ...game, grid: deepCloneGrid(game.grid), players, winner: game.winner && players[game.winner.id] };
+}
+
+export function getMoves(game) {
+    return allCells(game.grid).filter(({ x, y }) => canPlay(game.grid, x, y, game.currentPlayerIndex));
+}
+
 export function canPlay(grid, x, y, playerIndex) {
     const cell = grid[y]?.[x];
     return Boolean(cell) && (cell.owner === null || cell.owner === playerIndex);

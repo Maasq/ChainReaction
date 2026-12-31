@@ -15,13 +15,14 @@ The JavaScript files are modules, so double-clicking `index.html` does not work.
 Then open http://localhost:8000. Stop it with Ctrl+C.
 
 ## Testing
-`deno test` runs `tests/rules.test.js`. Run it after any change to `js/rules.js`. The rules are the one thing Steph wants kept exactly as they are; everything else is open to change.
+`deno test` runs everything in `tests/`. Run it after any change to `js/rules.js` or `js/ai.js`. The rules are the one thing Steph wants kept exactly as they are; everything else is open to change.
 
 ## Files
 - `index.html`: the page. Loads `css/styles.css` and `js/game.js`.
 - `js/state.js`: what the browser is showing (`state`), player colours and AI level names. `state.game` is the game being played.
 - `js/rules.js`: all the rules: the board, explosions, winning, knock-outs, rounds. No screen, sound or shared state in here, so it can be tested alone and reused by an online server.
 - `js/ai.js`: the five AI levels. Entry point is `chooseMove(game)`.
+- `js/ai-worker.js`: runs `ai.js` in the background, so the page stays smooth.
 - `js/render.js`: canvas drawing and explosion animation.
 - `js/audio.js`: sound effects, generated with Web Audio.
 - `js/ui.js`: setup screen, player panel, messages, winner screen.

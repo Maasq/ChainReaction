@@ -1,251 +1,155 @@
-// The computer players. chooseMove() is the only way in.
+// The computer players. chooseMove() is the only way in. It never changes the
+// game it is given, and it always returns a move, { x, y }.
+//
+// Novice, Adept and Veteran judge a cell by how it looks. Elite plays each move
+// out and judges the board it leaves. Master also looks at the replies.
 
-import { canPlay, getNeighbors, getNeighborCount, deepCloneGrid } from './rules.js';
+import { cloneGame, getMoves, getNeighbors, getNeighborCount, playTurn } from './rules.js';
 
-export async function chooseMove(game) {
+const WIN = 1000000;
+const MASTER_THINKING_TIME = 1000; // milliseconds
+const MASTER_MAX_DEPTH = 6;        // turns ahead, counting its own
+
+export function chooseMove(game, thinkingTime = MASTER_THINKING_TIME) {
     switch (game.players[game.currentPlayerIndex].level) {
-        case "Adept": return findAdeptMove(game);
-        case "Veteran": return findVeteranMove(game);
-        case "Elite": return await findEliteMove(game);
-        case "Master": return await findMasterMove(game);
-        default: return findNoviceMove(game);
+        case 'Adept': return pickBest(getMoves(game), move => scoreAdept(game, move));
+        case 'Veteran': return findWinningMove(game) || pickBest(getMoves(game), move => scoreVeteran(game, move));
+        case 'Elite': return pickBest(getMoves(game), move => evaluate(tryMove(game, move), game.currentPlayerIndex));
+        case 'Master': return findMasterMove(game, thinkingTime);
+        default: return pickBest(getMoves(game), move => scoreNovice(game, move));
     }
 }
 
-function getScoredMoves(game, scoringLogic) {
-    const { grid, currentPlayerIndex } = game;
-    let possibleMoves = [];
-    for (let y = 0; y < grid.length; y++) {
-        for (let x = 0; x < grid[0].length; x++) {
-            if (canPlay(grid, x, y, currentPlayerIndex)) {
-                const score = scoringLogic(grid, x, y, currentPlayerIndex);
-                possibleMoves.push({ gridX: x, gridY: y, score: score });
-            }
+// The highest-scoring move, chosen at random if several tie.
+function pickBest(moves, score) {
+    let best = [];
+    let bestScore = -Infinity;
+    for (const move of moves) {
+        const s = score(move);
+        if (s > bestScore) {
+            best = [];
+            bestScore = s;
         }
+        if (s === bestScore) best.push(move);
     }
-    if (possibleMoves.length === 0) return null;
-
-    const maxScore = Math.max(...possibleMoves.map(m => m.score));
-    const bestMoves = possibleMoves.filter(m => m.score === maxScore);
-    return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+    return best[Math.floor(Math.random() * best.length)];
 }
 
-function scoreNovice(board, x, y, playerIndex) {
-    const cell = board[y][x];
-    const neighborCount = getNeighborCount(x, y, board);
-    if (cell.owner === null) {
-        if (neighborCount === 2) return 100;
-        if (neighborCount === 3) return 30;
-        if (neighborCount === 4) return 20;
-    } else if (cell.owner === playerIndex) {
-        const diff = neighborCount - cell.atoms;
-        if (diff === 2) return 95;
-        if (diff === 3) return 25;
-    }
-    return 1;
+function tryMove(game, { x, y }) {
+    const copy = cloneGame(game);
+    playTurn(copy, x, y);
+    return copy;
 }
 
-function scoreAdept(board, x, y, playerIndex) {
-    const cell = board[y][x];
-    const neighborCount = getNeighborCount(x, y, board);
+function findWinningMove(game) {
+    return getMoves(game).find(move => tryMove(game, move).winner);
+}
+
+// --- Judging a cell by how it looks ---
+
+// Likes corners, then edges. Never sets off an explosion if it can help it.
+function scoreNovice({ grid }, { x, y }) {
+    const size = getNeighborCount(x, y, grid);
+    if (grid[y][x].owner === null) return { 2: 100, 3: 30, 4: 20 }[size];
+    return { 2: 95, 3: 25 }[size - grid[y][x].atoms] ?? 1;
+}
+
+// As Novice, but sets off explosions and is wary of an opponent's full cells.
+function scoreAdept(game, { x, y }) {
+    const { grid } = game;
+    const size = getNeighborCount(x, y, grid);
+    if (grid[y][x].owner !== null) return { 1: 110, 2: 95, 3: 25 }[size - grid[y][x].atoms] ?? 1;
+    return Math.max(1, { 2: 100, 3: 30, 4: 20 }[size] - 40 * countThreats(game, x, y));
+}
+
+// As Adept, but keener to explode, and avoids any cell an opponent can take.
+function scoreVeteran(game, { x, y }) {
+    const { grid } = game;
+    const size = getNeighborCount(x, y, grid);
+    if (grid[y][x].owner !== null) return { 1: 120, 2: 90, 3: 30 }[size - grid[y][x].atoms] ?? 1;
+    return { 2: 100, 3: 40, 4: 20 }[size] * (countThreats(game, x, y) > 0 ? 0.1 : 1);
+}
+
+// How many neighbours belong to an opponent and are one atom from exploding?
+function countThreats({ grid, currentPlayerIndex }, x, y) {
+    return getNeighbors(x, y, grid).filter(n => {
+        const { owner, atoms } = grid[n.y][n.x];
+        return owner !== null && owner !== currentPlayerIndex && atoms === getNeighborCount(n.x, n.y, grid) - 1;
+    }).length;
+}
+
+// --- Judging a whole board ---
+
+// How good is this game for one player? Higher is better.
+function evaluate(game, playerIndex) {
+    if (game.winner) return game.winner.id === playerIndex ? WIN : -WIN;
+    if (!game.players[playerIndex].isAlive) return -WIN;
+
     let score = 0;
-    if (cell.owner === null) {
-        if (neighborCount === 2) score = 100;
-        if (neighborCount === 3) score = 30;
-        if (neighborCount === 4) score = 20;
-        const neighbors = getNeighbors(x, y, board);
-        for(const n of neighbors) {
-            const nc = board[n.y][n.x];
-            if (nc !== null && nc.owner !== null && nc.owner !== playerIndex) {
-                const nThreshold = getNeighborCount(n.x, n.y, board);
-                if(nc.atoms === nThreshold - 1) score -= 40;
-            }
-        }
-    } else if (cell.owner === playerIndex) {
-        const diff = neighborCount - cell.atoms;
-        if (diff === 1) score = 110;
-        if (diff === 2) score = 95;
-        if (diff === 3) score = 25;
-    }
-    return score > 0 ? score : 1;
-}
-
-function scoreVeteran(board, x, y, playerIndex) {
-    const cell = board[y][x];
-    const neighborCount = getNeighborCount(x, y, board);
-    let score = 0;
-    if (cell.owner === null) {
-        if (neighborCount === 2) score = 100;
-        if (neighborCount === 3) score = 40;
-        if (neighborCount === 4) score = 20;
-        const neighbors = getNeighbors(x, y, board);
-        let isRisky = false;
-        for(const n of neighbors) {
-            const nc = board[n.y][n.x];
-            if (nc !== null && nc.owner !== null && nc.owner !== playerIndex && (nc.atoms >= getNeighborCount(n.x, n.y, board) - 1)) {
-                isRisky = true;
-                break;
-            }
-        }
-        if (isRisky) score *= 0.1;
-    } else if (cell.owner === playerIndex) {
-        const diff = neighborCount - cell.atoms;
-        if (diff === 1) score = 120;
-        if (diff === 2) score = 90;
-        if (diff === 3) score = 30;
-    }
-    return score > 0 ? score : 1;
-}
-
-function findNoviceMove(game) { return getScoredMoves(game, scoreNovice); }
-function findAdeptMove(game) { return getScoredMoves(game, scoreAdept); }
-function findVeteranMove(game) { return getScoredMoves(game, scoreVeteran); }
-
-function evaluateBoardState(board, forPlayerIndex) {
-    let score = 0;
-    let myAtoms = 0, myCells = 0, myCriticals = 0;
-    let enemyAtoms = 0, enemyCells = 0, enemyCriticals = 0;
-    for (let y = 0; y < board.length; y++) {
-        for (let x = 0; x < board[0].length; x++) {
-            const cell = board[y][x];
-            if (cell === null || cell.owner === null) continue;
-            const threshold = getNeighborCount(x,y, board);
-            const isCritical = cell.atoms === threshold - 1;
-            if (cell.owner === forPlayerIndex) {
-                myAtoms += cell.atoms; myCells++; if (isCritical) myCriticals++;
-            } else {
-                enemyAtoms += cell.atoms; enemyCells++; if (isCritical) enemyCriticals++;
-            }
-        }
-    }
-    if(enemyCells === 0 && myCells > 0) return Infinity;
-    score = (myAtoms - enemyAtoms) + (myCells - enemyCells) * 5 + (myCriticals - enemyCriticals) * 10;
+    game.grid.forEach((row, y) => row.forEach((cell, x) => {
+        if (cell === null || cell.owner === null) return;
+        const isNearlyFull = cell.atoms === getNeighborCount(x, y, game.grid) - 1;
+        const value = cell.atoms + 5 + (isNearlyFull ? 10 : 0);
+        score += cell.owner === playerIndex ? value : -value;
+    }));
     return score;
 }
 
-function simulateMove(tempGrid, x, y, playerIndex) {
-    const cell = tempGrid[y][x];
-    if(cell.owner === null) cell.owner = playerIndex;
-    cell.atoms++;
-    let chain = [];
-    const threshold = getNeighborCount(x, y, tempGrid);
-    if(cell.owner === playerIndex && cell.atoms >= threshold) {
-        chain.push({x, y});
-    }
-    let iterations = 0;
-    while(chain.length > 0) {
-        iterations++;
-        if (iterations > 5000) return -Infinity; // Safeguard against infinite loops
+// --- Looking ahead ---
 
-        const current = chain.shift();
-        const currentCell = tempGrid[current.y][current.x];
-        if (currentCell === null) continue;
-        const currentThreshold = getNeighborCount(current.x, current.y, tempGrid);
-        if (currentCell.atoms < currentThreshold) continue;
-        currentCell.atoms -= currentThreshold;
-        if(currentCell.atoms === 0) currentCell.owner = null;
-        const neighbors = getNeighbors(current.x, current.y, tempGrid);
-        for(const n of neighbors) {
-            const neighborCell = tempGrid[n.y][n.x];
-            neighborCell.owner = playerIndex;
-            neighborCell.atoms++;
-            const neighborThreshold = getNeighborCount(n.x, n.y, tempGrid);
-            if(neighborCell.atoms >= neighborThreshold) {
-                chain.push({x: n.x, y: n.y});
-            }
+// Looks one turn ahead, then two, and so on until time runs out, and keeps the
+// answer from the deepest look it finished.
+function findMasterMove(game, thinkingTime) {
+    const search = { me: game.currentPlayerIndex, deadline: Date.now() + thinkingTime };
+    let options = listOptions(game, search.me);
+    if (options[0].score === WIN) return options[0].move;
+
+    for (let depth = 2; depth <= MASTER_MAX_DEPTH; depth++) {
+        let best = -Infinity;
+        for (const option of options) {
+            const score = lookAhead(option.result, depth - 1, best, Infinity, search);
+            if (score === null) return options[0].move; // out of time
+            option.score = score;
+            best = Math.max(best, score);
         }
+        // Best first, so the next, deeper look can skip more of the bad ones.
+        options.sort((a, b) => b.score - a.score);
     }
-    return evaluateBoardState(tempGrid, playerIndex);
+    return options[0].move;
 }
 
-async function findEliteMove(game) {
-    return getScoredMoves(game, (board, x, y, playerIndex) => {
-        const tempGrid = deepCloneGrid(board);
-        return simulateMove(tempGrid, x, y, playerIndex);
-    });
-}
-
-async function findMasterMove(game) {
-    const { grid, players, currentPlayerIndex } = game;
-    const startTime = Date.now();
-    const timeLimit = 2000;
-
-    let bestMove = null;
-    let maxScore = -Infinity;
-
-    let myCandidateMoves = [];
-    for (let y = 0; y < grid.length; y++) {
-        for (let x = 0; x < grid[0].length; x++) {
-            if (canPlay(grid, x, y, currentPlayerIndex)) {
-                const score = scoreVeteran(grid, x, y, currentPlayerIndex);
-                myCandidateMoves.push({ gridX: x, gridY: y, score: score });
-            }
-        }
+// Alpha-beta search. It assumes every opponent plays to hurt this player most.
+// Returns null if time ran out.
+function lookAhead(game, depth, alpha, beta, search) {
+    if (depth === 0 || game.winner || !game.players[search.me].isAlive) {
+        // Sooner wins and later losses are better.
+        const score = evaluate(game, search.me);
+        return Math.abs(score) === WIN ? score + Math.sign(score) * depth : score;
     }
-    myCandidateMoves.sort((a, b) => b.score - a.score);
-    const topMyMoves = myCandidateMoves.slice(0, 10);
-    if (topMyMoves.length === 0) return await findEliteMove(game);
+    if (Date.now() > search.deadline) return null;
 
-    for (const move of topMyMoves) {
-        if (Date.now() - startTime > timeLimit) {
-            console.log("Master AI: Time limit exceeded.");
-            break;
-        }
-
-        const tempGridAfterMyMove = deepCloneGrid(grid);
-        simulateMove(tempGridAfterMyMove, move.gridX, move.gridY, currentPlayerIndex);
-
-        let mainOpponentIndex = -1;
-        let maxOpponentAtoms = -1;
-        for(let i = 0; i < players.length; i++) {
-            if(i !== currentPlayerIndex && players[i].isAlive) {
-                if(players[i].atomCount > maxOpponentAtoms) {
-                    maxOpponentAtoms = players[i].atomCount;
-                    mainOpponentIndex = i;
-                }
-            }
-        }
-
-        if (mainOpponentIndex === -1) {
-            const myScore = evaluateBoardState(tempGridAfterMyMove, currentPlayerIndex);
-             if (myScore > maxScore) {
-                maxScore = myScore;
-                bestMove = move;
-            }
-            continue;
-        }
-
-
-        let opponentCandidateMoves = [];
-         for (let oy = 0; oy < grid.length; oy++) {
-            for (let ox = 0; ox < grid[0].length; ox++) {
-                if (canPlay(tempGridAfterMyMove, ox, oy, mainOpponentIndex)) {
-                   const score = scoreVeteran(tempGridAfterMyMove, ox, oy, mainOpponentIndex);
-                   opponentCandidateMoves.push({ gridX: ox, gridY: oy, score });
-                }
-            }
-        }
-
-        opponentCandidateMoves.sort((a, b) => b.score - a.score);
-        const topOpponentMoves = opponentCandidateMoves.slice(0, 5);
-
-        let opponentBestReplyScore = -Infinity;
-
-        if (topOpponentMoves.length > 0) {
-             for (const oppMove of topOpponentMoves) {
-                const tempGridAfterOpponentMove = deepCloneGrid(tempGridAfterMyMove);
-                const score = simulateMove(tempGridAfterOpponentMove, oppMove.gridX, oppMove.gridY, mainOpponentIndex);
-                if(score > opponentBestReplyScore) opponentBestReplyScore = score;
-            }
+    const isMyTurn = game.currentPlayerIndex === search.me;
+    let best = isMyTurn ? -Infinity : Infinity;
+    for (const { result } of listOptions(game, search.me)) {
+        const score = lookAhead(result, depth - 1, alpha, beta, search);
+        if (score === null) return null;
+        if (isMyTurn) {
+            best = Math.max(best, score);
+            alpha = Math.max(alpha, best);
         } else {
-            opponentBestReplyScore = evaluateBoardState(tempGridAfterMyMove, mainOpponentIndex);
+            best = Math.min(best, score);
+            beta = Math.min(beta, best);
         }
-
-        const finalScore = -opponentBestReplyScore;
-        if (finalScore > maxScore) {
-            maxScore = finalScore;
-            bestMove = move;
-        }
+        if (alpha >= beta) break;
     }
-    return bestMove || await findEliteMove(game);
+    return best;
+}
+
+// Every move with the game it leads to, most promising first for whoever is moving.
+function listOptions(game, me) {
+    const direction = game.currentPlayerIndex === me ? -1 : 1;
+    return getMoves(game)
+        .map(move => ({ move, tieBreak: Math.random(), result: tryMove(game, move) }))
+        .map(option => ({ ...option, score: evaluate(option.result, me) }))
+        .sort((a, b) => direction * (a.score - b.score) || a.tieBreak - b.tieBreak);
 }
