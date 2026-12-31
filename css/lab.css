@@ -1,0 +1,86 @@
+/* The test page (lab.html). It also uses styles.css. */
+
+.lab {
+    height: auto;
+    min-height: 100dvh;
+    overflow: auto;
+    touch-action: auto;
+}
+.lab main {
+    display: grid;
+    gap: 1rem;
+    width: 100%;
+    max-width: 64rem;
+    margin: 0 auto;
+}
+.lab section {
+    min-width: 0;
+    padding: 1rem;
+    border-radius: 0.75rem;
+    background: #1f2937;
+}
+.lab #canvas-container {
+    height: 24rem;
+}
+.lab h2 {
+    margin: 1.5rem 0 0.5rem;
+    font-size: 1.25rem;
+}
+.lab h2:first-child {
+    margin-top: 0;
+}
+.lab h3 {
+    margin: 0.75rem 0 0.25rem;
+    font-size: 1rem;
+}
+.lab .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0.5rem 0;
+}
+.lab button {
+    padding: 0.5rem 0.875rem;
+    border-radius: 0.5rem;
+    background: #4b5563;
+    font-weight: 600;
+}
+.lab button:hover {
+    background: #6b7280;
+}
+.lab button.selected {
+    background: #F59E0B;
+    color: #1F2937;
+}
+.lab label {
+    display: block;
+    margin: 0.75rem 0;
+}
+.lab output {
+    float: right;
+    font-weight: 700;
+}
+.lab input[type="range"] {
+    display: block;
+    width: 100%;
+    margin: 0.25rem 0 0;
+    accent-color: #F59E0B;
+}
+.lab textarea {
+    width: 100%;
+    padding: 0.5rem;
+    border: 1px solid #4b5563;
+    border-radius: 0.5rem;
+    background: #111827;
+    color: inherit;
+    font: inherit;
+}
+#chain-info {
+    min-height: 1.5rem;
+    color: #d1d5db;
+}
+
+@media (min-width: 768px) {
+    .lab main { grid-template-columns: 1fr 1fr; align-items: start; }
+    .lab .demo { position: sticky; top: 0.5rem; }
+}

@@ -89,7 +89,7 @@ function drawAtoms() {
     }
 }
 
-function getAtomPositions(x, y, atomCount) {
+export function getAtomPositions(x, y, atomCount) {
     const centerX = x * state.cellSize + state.cellSize / 2;
     const centerY = y * state.cellSize + state.cellSize / 2;
     const offset = state.cellSize * 0.18;
@@ -151,7 +151,7 @@ function drawAtomInCell(x, y, atomCount, player) {
     positions.forEach(pos => drawSphere(pos.x, pos.y, radius, player.color, player.lightColor, player.darkColor));
 }
 
-function drawSphere(x, y, radius, color, lightColor, darkColor) {
+export function drawSphere(x, y, radius, color, lightColor, darkColor) {
     ctx.shadowColor = 'rgba(0, 0, 0, 0.4)';
     ctx.shadowBlur = 5;
     ctx.shadowOffsetX = state.cellSize * 0.04;

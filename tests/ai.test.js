@@ -21,7 +21,7 @@ function oneMoveFromWinning(level) {
     return game;
 }
 
-for (const level of ['Veteran', 'Elite', 'Master']) {
+for (const level of ['Adept', 'Veteran', 'Elite', 'Master']) {
     Deno.test(`${level} always takes a winning move`, () => {
         for (let i = 0; i < 20; i++) {
             const game = oneMoveFromWinning(level);

@@ -1,23 +1,24 @@
 // The computer players. chooseMove() is the only way in. It never changes the
 // game it is given, and it always returns a move, { x, y }.
 //
-// Novice, Adept and Veteran judge a cell by how it looks. Elite plays each move
-// out and judges the board it leaves. Master also looks at the replies.
+// Novice judges a cell by how it looks. Adept, Veteran and Elite play moves out
+// and judge the board each one leaves, but Adept and Veteran overlook some of
+// them. Master also looks at the replies.
 
-import { cloneGame, getMoves, getNeighbors, getNeighborCount, playTurn } from './rules.js';
+import { cloneGame, getMoves, getNeighborCount, playTurn } from './rules.js';
 
 const WIN = 1000000;
+// The share of its moves each level notices. Raise a number to make it tougher.
+const SIGHT = { Adept: 0.15, Veteran: 0.5, Elite: 1 };
+
 const MASTER_THINKING_TIME = 1000; // milliseconds
 const MASTER_MAX_DEPTH = 6;        // turns ahead, counting its own
 
 export function chooseMove(game, thinkingTime = MASTER_THINKING_TIME) {
-    switch (game.players[game.currentPlayerIndex].level) {
-        case 'Adept': return pickBest(getMoves(game), move => scoreAdept(game, move));
-        case 'Veteran': return findWinningMove(game) || pickBest(getMoves(game), move => scoreVeteran(game, move));
-        case 'Elite': return pickBest(getMoves(game), move => evaluate(tryMove(game, move), game.currentPlayerIndex));
-        case 'Master': return findMasterMove(game, thinkingTime);
-        default: return pickBest(getMoves(game), move => scoreNovice(game, move));
-    }
+    const { level } = game.players[game.currentPlayerIndex];
+    if (level === 'Master') return findMasterMove(game, thinkingTime);
+    if (level in SIGHT) return findWinningMove(game) || findBestSeenMove(game, SIGHT[level]);
+    return pickBest(getMoves(game), move => scoreNovice(game, move));
 }
 
 // The highest-scoring move, chosen at random if several tie.
@@ -45,37 +46,17 @@ function findWinningMove(game) {
     return getMoves(game).find(move => tryMove(game, move).winner);
 }
 
-// --- Judging a cell by how it looks ---
+function findBestSeenMove(game, sight) {
+    const moves = getMoves(game);
+    const seen = moves.filter(() => Math.random() < sight);
+    return pickBest(seen.length > 0 ? seen : moves, move => evaluate(tryMove(game, move), game.currentPlayerIndex));
+}
 
 // Likes corners, then edges. Never sets off an explosion if it can help it.
 function scoreNovice({ grid }, { x, y }) {
     const size = getNeighborCount(x, y, grid);
     if (grid[y][x].owner === null) return { 2: 100, 3: 30, 4: 20 }[size];
     return { 2: 95, 3: 25 }[size - grid[y][x].atoms] ?? 1;
-}
-
-// As Novice, but sets off explosions and is wary of an opponent's full cells.
-function scoreAdept(game, { x, y }) {
-    const { grid } = game;
-    const size = getNeighborCount(x, y, grid);
-    if (grid[y][x].owner !== null) return { 1: 110, 2: 95, 3: 25 }[size - grid[y][x].atoms] ?? 1;
-    return Math.max(1, { 2: 100, 3: 30, 4: 20 }[size] - 40 * countThreats(game, x, y));
-}
-
-// As Adept, but keener to explode, and avoids any cell an opponent can take.
-function scoreVeteran(game, { x, y }) {
-    const { grid } = game;
-    const size = getNeighborCount(x, y, grid);
-    if (grid[y][x].owner !== null) return { 1: 120, 2: 90, 3: 30 }[size - grid[y][x].atoms] ?? 1;
-    return { 2: 100, 3: 40, 4: 20 }[size] * (countThreats(game, x, y) > 0 ? 0.1 : 1);
-}
-
-// How many neighbours belong to an opponent and are one atom from exploding?
-function countThreats({ grid, currentPlayerIndex }, x, y) {
-    return getNeighbors(x, y, grid).filter(n => {
-        const { owner, atoms } = grid[n.y][n.x];
-        return owner !== null && owner !== currentPlayerIndex && atoms === getNeighborCount(n.x, n.y, grid) - 1;
-    }).length;
 }
 
 // --- Judging a whole board ---

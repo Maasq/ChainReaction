@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chain Reaction test page</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/lab.css">
+    <script type="module" src="js/lab.js"></script>
+</head>
+<body class="lab">
+    <header class="game-header"><h1>Test page</h1></header>
+    <main>
+        <section class="demo">
+            <div id="canvas-container"><canvas id="gameCanvas"></canvas></div>
+            <div class="buttons">
+                <button data-chain="small">Small chain</button>
+                <button data-chain="medium">Medium chain</button>
+                <button data-chain="huge">Huge chain</button>
+            </div>
+            <p id="chain-info">Pick a chain to watch it with your choices.</p>
+        </section>
+
+        <section class="choices">
+            <h2>Explosions</h2>
+            <div class="buttons" id="styles"></div>
+            <label>Time for each wave <output id="wave-value"></output>
+                <input type="range" id="wave" min="80" max="600" step="10"></label>
+            <label>Speed-up in long chains <output id="speedup-value"></output>
+                <input type="range" id="speedup" min="0" max="20" step="1"></label>
+
+            <h2>Sounds</h2>
+            <label>Volume <output id="volume-value"></output>
+                <input type="range" id="volume" min="0" max="100" step="5"></label>
+            <label class="tick"><input type="checkbox" id="rising"> Explosions rise in pitch as a chain grows</label>
+            <div id="sounds"></div>
+
+            <h2>Your choices</h2>
+            <textarea id="summary" rows="8" readonly></textarea>
+            <div class="buttons">
+                <button id="copy">Copy my choices</button>
+                <button id="reset">Start again</button>
+            </div>
+        </section>
+    </main>
+</body>
+</html>
