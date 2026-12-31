@@ -5,6 +5,7 @@ import {
     createGrid, isPlayableBoard, getNeighborCount, createGame, canPlay,
     findExploding, explodeWave, placeAtom, playTurn
 } from '../js/rules.js';
+import { makeShape, SHAPE_NAMES } from '../js/shapes.js';
 
 // Builds a board from text. "." is empty, "#" is a hole, "a2" is two atoms of
 // player 0, "b1" is one atom of player 1, and so on.
@@ -35,7 +36,7 @@ function randomNumbers(seed) {
 }
 
 Deno.test('a cell holds one atom fewer than its number of neighbours', () => {
-    const grid = createGrid(3, 3);
+    const grid = createGrid(makeShape('Rectangle', 3, 3));
     assert.deepEqual([getNeighborCount(0, 0, grid), getNeighborCount(1, 0, grid), getNeighborCount(1, 1, grid)], [2, 3, 4]);
     grid[0][0] = { owner: 0, atoms: 1 };
     assert.deepEqual(findExploding(grid), []);
@@ -78,7 +79,7 @@ Deno.test('a chain stops as soon as it wins', () => {
 });
 
 Deno.test('nobody can win before everyone has had a turn', () => {
-    const game = createGame(createGrid(5, 6), [{}, {}]);
+    const game = createGame(createGrid(makeShape('Rectangle', 5, 6)), [{}, {}]);
     playTurn(game, 0, 0);
     assert.equal(game.winner, null);
     assert.equal(game.players[1].isAlive, true);
@@ -92,7 +93,7 @@ Deno.test('a player with no cells left is knocked out and skipped', () => {
 });
 
 Deno.test('the round goes up once per lap, even after the first player is out', () => {
-    const game = createGame(createGrid(5, 6), [{}, {}, {}], 1);
+    const game = createGame(createGrid(makeShape('Rectangle', 5, 6)), [{}, {}, {}], 1);
     const seen = [];
     for (const [x, y] of [[0, 0], [2, 2], [4, 4], [0, 2]]) {
         seen.push([game.currentPlayerIndex, game.round]);
@@ -117,9 +118,10 @@ Deno.test('boards with holes are always playable', () => {
     let holes = 0;
     for (let seed = 1; seed <= 300; seed++) {
         const random = randomNumbers(seed);
-        const grid = createGrid(5 + seed % 6, 6 + seed % 10, true, random);
+        const shape = makeShape(SHAPE_NAMES[seed % SHAPE_NAMES.length], 5 + seed % 6, 6 + seed % 10);
+        const grid = createGrid(shape, true, random);
         assert.ok(isPlayableBoard(grid), show(grid).join('\n'));
-        holes += grid.flat().filter(cell => cell === null).length;
+        holes += shape.flat().filter(Boolean).length - grid.flat().filter(Boolean).length;
     }
     assert.ok(holes > 300, `only ${holes} holes in 300 boards`);
 });
@@ -127,7 +129,8 @@ Deno.test('boards with holes are always playable', () => {
 Deno.test('random games always end with one winner, and no atom is ever lost', () => {
     for (let seed = 1; seed <= 200; seed++) {
         const random = randomNumbers(seed);
-        const grid = createGrid(5 + seed % 3, 6 + seed % 3, seed % 2 === 0, random);
+        const shape = makeShape(SHAPE_NAMES[seed % SHAPE_NAMES.length], 5 + seed % 3, 6 + seed % 3);
+        const grid = createGrid(shape, seed % 3 === 0, random);
         const game = createGame(grid, Array(2 + seed % 5).fill({}));
         let turns = 0;
         while (!game.winner) {

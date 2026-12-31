@@ -21,6 +21,7 @@ Then open http://localhost:8000. Stop it with Ctrl+C.
 - `index.html`: the page. Loads `css/styles.css` and `js/game.js`.
 - `js/state.js`: what the browser is showing (`state`), player colours and AI level names. `state.game` is the game being played.
 - `js/rules.js`: all the rules: the board, explosions, winning, knock-outs, rounds. No screen, sound or shared state in here, so it can be tested alone and reused by an online server.
+- `js/shapes.js`: the board shapes, as rules that stretch to any width and height, and the size advice.
 - `js/ai.js`: the five AI levels. Entry point is `chooseMove(game)`.
 - `js/ai-worker.js`: runs `ai.js` in the background, so the page stays smooth.
 - `js/render.js`: canvas drawing and explosion animation.

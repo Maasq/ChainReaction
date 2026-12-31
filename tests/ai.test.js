@@ -2,6 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { createGrid, createGame, canPlay, playTurn } from '../js/rules.js';
+import { makeShape, SHAPE_NAMES } from '../js/shapes.js';
 import { chooseMove } from '../js/ai.js';
 
 const LEVELS = ['Novice', 'Adept', 'Veteran', 'Elite', 'Master'];
@@ -10,7 +11,7 @@ const QUICK = 50; // milliseconds for Master to think, to keep the tests short
 // Player 0 wins by playing the top left corner. The chain never settles by
 // itself: the old AI scored it as the worst move on the board.
 function oneMoveFromWinning(level) {
-    const game = createGame(createGrid(5, 6), [{ level }, { level }]);
+    const game = createGame(createGrid(makeShape('Rectangle', 5, 6)), [{ level }, { level }]);
     game.grid.flat().forEach((cell, i) => {
         if (i < 28) Object.assign(cell, { owner: 0, atoms: 2 });
     });
@@ -35,7 +36,7 @@ for (const level of ['Adept', 'Veteran', 'Elite', 'Master']) {
 for (const level of LEVELS) {
     Deno.test(`${level} plays only legal moves, without touching the game`, () => {
         for (let i = 0; i < 4; i++) {
-            const game = createGame(createGrid(5, 6, true), Array(2 + i).fill({ level }));
+            const game = createGame(createGrid(makeShape(SHAPE_NAMES[i * 2], 6, 7), true), Array(2 + i).fill({ level }));
             while (!game.winner) {
                 const before = JSON.stringify(game);
                 const { x, y } = chooseMove(game, 5);
@@ -47,18 +48,22 @@ for (const level of LEVELS) {
     });
 }
 
-for (const [stronger, weaker] of [['Adept', 'Novice'], ['Elite', 'Veteran'], ['Master', 'Elite']]) {
+// Elite only beats Veteran about 73% of the time, so it takes a lot of games to be
+// sure. Master is slow, but wins nearly every game, so a few will do.
+for (const [stronger, weaker, games] of [
+    ['Adept', 'Novice', 200], ['Veteran', 'Adept', 200], ['Elite', 'Veteran', 200], ['Master', 'Elite', 10]
+]) {
     Deno.test(`${stronger} beats ${weaker} most of the time`, () => {
         let wins = 0;
-        for (let i = 0; i < 10; i++) {
+        for (let i = 0; i < games; i++) {
             const levels = i % 2 ? [stronger, weaker] : [weaker, stronger];
-            const game = createGame(createGrid(5, 6), levels.map(level => ({ level })));
+            const game = createGame(createGrid(makeShape('Rectangle', 5, 6)), levels.map(level => ({ level })));
             while (!game.winner) {
                 const { x, y } = chooseMove(game, QUICK);
                 playTurn(game, x, y);
             }
             if (game.winner.level === stronger) wins++;
         }
-        assert.ok(wins >= 7, `won ${wins} of 10`);
+        assert.ok(wins >= games * 0.6, `won ${wins} of ${games}`);
     });
 }

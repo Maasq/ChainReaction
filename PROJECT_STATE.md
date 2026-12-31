@@ -7,8 +7,8 @@ Version 0.5. Last updated: 31 December 2026
 2. **Done:** rules rebuilt in `rules.js` with tests. Fixed: the freeze, restarting during an AI turn, bad hole boards, winner stats, the knock-out message, the round number, and the board blanking when resized on the winner screen.
 3. **Done:** AI rebuilt in `ai.js` with tests. It uses the real rules, takes winning moves, and runs in the background.
 4. **Done:** flying atoms, quicker waves, new sounds and a sound button, using the choices Steph made on the test page (`lab.html`).
-5. **Next:** board shapes and size advice.
-6. Online play.
+5. **Done:** eight board shapes that stretch to any size, a Random choice, and advice when a board is big or small for the number of players. The starting board is now 7x9 (63 cells), as 7x11 was over the suggested size for two.
+6. **Next:** online play.
 7. Music and final polish.
 
 The new rules were played against the original ones, with only the freeze repaired: 1,500 random games gave the same board after every move.
@@ -22,8 +22,8 @@ AI levels, two players. On a 6x7 board: Adept beat Novice 100 of 100, Veteran be
 
 ## Ideas agreed or suggested
 - Music needs its own mute button, separate from the sound button. Music as MP3, rock, with the licence checked for each track.
-- Big boards: warn, don't block. First guess to playtest: about 70 cells for 2 players, 90 for 3, 110 for 4, 140 for 5 or 6.
-- Board shapes: square cells only for now, drawn as text maps. Every cell must be reachable and have at least two neighbours. Hexagons and triangles are a possible future.
+- The size limits in `shapes.js` (`MOST_CELLS`) are a first guess: 70 cells for 2 players, 90 for 3, 110 for 4, 140 for 5 or 6. Adjust them after some real games.
+- Random picks one of the eight shapes. It could make up new ones instead. Hexagons and triangles are a possible future.
 - Online: Cloudflare was suggested for hosting and game rooms, with friends joining by link. Not decided.
 
 ## To discuss before step 6

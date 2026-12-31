@@ -3,6 +3,7 @@
 
 import { state, EFFECTS, PLAYER_COLORS } from './state.js';
 import { createGrid, createGame, cloneGame, placeAtom, findExploding, explodeWave, getNeighbors } from './rules.js';
+import { makeShape } from './shapes.js';
 import { resizeCanvas, drawGame, drawExplosion, waveLength } from './render.js';
 import { SOUNDS, playSound } from './sounds.js';
 
@@ -46,7 +47,7 @@ function setUpBoard(name) {
 // A board where the first player is about to set off a chain from the middle.
 function makeBoard({ size, fill }) {
     const colors = [PLAYER_COLORS[1], PLAYER_COLORS[2]];
-    const game = createGame(createGrid(size, size), colors.map(c => ({ color: c.main, lightColor: c.light, darkColor: c.dark })));
+    const game = createGame(createGrid(makeShape('Rectangle', size, size)), colors.map(c => ({ color: c.main, lightColor: c.light, darkColor: c.dark })));
     const middle = middleOf(game);
     game.turnCount = 2;
     game.grid.forEach((row, y) => row.forEach((cell, x) => {

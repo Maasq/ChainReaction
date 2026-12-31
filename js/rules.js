@@ -8,21 +8,21 @@ const HOLE_CHANCE = 0.15;
 
 // --- The board ---
 
+// `shape` is rows of true and false (see shapes.js).
+//
 // Holes are never put on the edge, and never where they would cut the board in
 // two or leave a cell with fewer than two neighbours. A chain that can't reach
 // the whole board could go on for ever without anyone winning.
-export function createGrid(width, height, withHoles = false, random = Math.random) {
-    const grid = Array.from({ length: height }, () =>
-        Array.from({ length: width }, () => ({ owner: null, atoms: 0 })));
+export function createGrid(shape, withHoles = false, random = Math.random) {
+    const grid = shape.map(row => row.map(isCell => isCell ? { owner: null, atoms: 0 } : null));
     if (!withHoles) return grid;
 
-    for (let y = 1; y < height - 1; y++) {
-        for (let x = 1; x < width - 1; x++) {
-            if (random() >= HOLE_CHANCE) continue;
-            const cell = grid[y][x];
-            grid[y][x] = null;
-            if (!isPlayableBoard(grid)) grid[y][x] = cell;
-        }
+    const inside = allCells(grid).filter(({ x, y }) => getNeighborCount(x, y, grid) === 4);
+    for (const { x, y } of inside) {
+        if (random() >= HOLE_CHANCE) continue;
+        const cell = grid[y][x];
+        grid[y][x] = null;
+        if (!isPlayableBoard(grid)) grid[y][x] = cell;
     }
     return grid;
 }

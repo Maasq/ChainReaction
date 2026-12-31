@@ -201,6 +201,49 @@ main {
     font-weight: 700;
     text-align: center;
 }
+#shape-picker {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr));
+    gap: 0.5rem;
+}
+.shape-button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem;
+    height: 5.75rem; /* room for the tallest board, so nothing jumps about */
+    padding: 0.375rem 0.25rem;
+    border: 2px solid transparent;
+    border-radius: 0.5rem;
+    background: #4b5563;
+    font-size: 0.75rem;
+}
+.shape-button canvas {
+    margin: auto;
+}
+.shape-button:hover {
+    background: #6b7280;
+}
+.shape-button.selected {
+    border-color: #F59E0B;
+    background: #1f2937;
+}
+.question-mark {
+    margin: auto;
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1;
+}
+#size-advice {
+    min-height: 2.5rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    text-align: center;
+}
+#size-advice.warning {
+    color: #fbbf24;
+}
 .toggles {
     display: flex;
     flex-wrap: wrap;

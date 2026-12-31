@@ -3,6 +3,7 @@
 
 import { state, EFFECTS } from './state.js';
 import { createGrid, createGame, canPlay, placeAtom, findExploding, explodeWave, endTurn } from './rules.js';
+import { makeShape, pickShape } from './shapes.js';
 import { chooseMove } from './ai.js';
 import { play, startAudio } from './audio.js';
 import { canvas, resizeCanvas, drawGame, drawExplosion, waveLength, getCellFromCoordinates } from './render.js';
@@ -33,7 +34,7 @@ function startGame() {
     startAudio();
     speed = setup.speed;
 
-    const grid = createGrid(setup.gridWidth, setup.gridHeight, setup.withHoles);
+    const grid = createGrid(makeShape(pickShape(setup.shape), setup.gridWidth, setup.gridHeight), setup.withHoles);
     const game = createGame(grid, setup.players, Math.floor(Math.random() * setup.players.length));
     state.game = game;
     state.explosion = null;

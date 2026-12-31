@@ -1,5 +1,6 @@
 // Everything on the page except the canvas: setup screen, player panel, messages.
 
+import { RANDOM, SHAPE_NAMES, makeShape, countCells, adviseOnSize } from './shapes.js';
 import { isMuted, setMuted } from './audio.js';
 import { state, MAX_PLAYERS, AI_LEVELS, PLAYER_COLORS } from './state.js';
 
@@ -19,19 +20,70 @@ const gridWidthSlider = document.getElementById('grid-width-slider');
 const gridWidthValue = document.getElementById('grid-width-value');
 const gridHeightSlider = document.getElementById('grid-height-slider');
 const gridHeightValue = document.getElementById('grid-height-value');
+const shapePicker = document.getElementById('shape-picker');
+const sizeAdvice = document.getElementById('size-advice');
 const enableHolesToggle = document.getElementById('enable-holes-toggle');
 const enableSoundToggle = document.getElementById('enable-sound-toggle');
 const enableFastAnimToggle = document.getElementById('enable-fast-anim-toggle');
 
 // What the setup screen shows. It is kept between games.
 let setupPlayers = [];
+let chosenShape = 'Rectangle';
 
 gridWidthSlider.addEventListener('input', () => {
     gridWidthValue.textContent = gridWidthSlider.value;
+    showBoardChoice();
 });
 gridHeightSlider.addEventListener('input', () => {
     gridHeightValue.textContent = gridHeightSlider.value;
+    showBoardChoice();
 });
+
+// Redraws the shape buttons at the chosen size, and the advice below them.
+function showBoardChoice() {
+    const width = Number(gridWidthSlider.value);
+    const height = Number(gridHeightSlider.value);
+
+    shapePicker.replaceChildren(...[...SHAPE_NAMES, RANDOM].map(name => {
+        const button = document.createElement('button');
+        const label = document.createElement('span');
+        label.textContent = name;
+        button.className = 'shape-button';
+        button.classList.toggle('selected', name === chosenShape);
+        button.setAttribute('aria-pressed', name === chosenShape);
+        button.append(name === RANDOM ? drawQuestionMark() : drawShape(makeShape(name, width, height)), label);
+        button.addEventListener('click', () => {
+            chosenShape = name;
+            showBoardChoice();
+        });
+        return button;
+    }));
+
+    const playerCount = setupPlayers.filter(p => p.type !== 'OFF').length;
+    const advice = adviseOnSize(countCells(chosenShape, width, height), playerCount, chosenShape === RANDOM);
+    sizeAdvice.textContent = advice.text;
+    sizeAdvice.classList.toggle('warning', advice.isWarning);
+}
+
+function drawShape(shape) {
+    const CELL = 4; // pixels
+    const picture = document.createElement('canvas');
+    picture.width = shape[0].length * CELL;
+    picture.height = shape.length * CELL;
+    const pen = picture.getContext('2d');
+    pen.fillStyle = 'white';
+    shape.forEach((row, y) => row.forEach((isCell, x) => {
+        if (isCell) pen.fillRect(x * CELL, y * CELL, CELL - 1, CELL - 1);
+    }));
+    return picture;
+}
+
+function drawQuestionMark() {
+    const mark = document.createElement('span');
+    mark.className = 'question-mark';
+    mark.textContent = '?';
+    return mark;
+}
 
 // The switch on the setup screen and the button in the game do the same thing.
 function setSound(on) {
@@ -98,6 +150,7 @@ export function readSetup() {
     return {
         gridWidth: parseInt(gridWidthSlider.value, 10),
         gridHeight: parseInt(gridHeightSlider.value, 10),
+        shape: chosenShape,
         withHoles: enableHolesToggle.checked,
         speed: enableFastAnimToggle.checked ? 1.5 : 1,
         players: setupPlayers.filter(p => p.type !== 'OFF' && p.color).map(p => ({
@@ -246,6 +299,7 @@ function updateSetupUI() {
 
     const configuredPlayers = setupPlayers.filter(p => p.type !== 'OFF' && p.color);
     startGameButton.disabled = configuredPlayers.length < 2;
+    showBoardChoice();
 }
 
 // Redraws the round, the message and the player cards. With no message it says
