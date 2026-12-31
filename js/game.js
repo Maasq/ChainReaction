@@ -8,7 +8,7 @@ import { chooseMove } from './ai.js';
 import { play, startAudio } from './audio.js';
 import { canvas, resizeCanvas, drawGame, drawExplosion, waveLength, getCellFromCoordinates } from './render.js';
 import {
-    startGameButton, restartButton, readSetup, updateUI, showNotice,
+    startGameButton, restartButton, playAgainButton, changeSetupButton, readSetup, updateUI, showNotice,
     showSetupScreen, showGameScreen, showWinnerOverlay
 } from './ui.js';
 
@@ -135,7 +135,9 @@ function finishWave(game) {
 canvas.addEventListener('click', handlePlayerClick);
 canvas.addEventListener('touchstart', handlePlayerClick, { passive: false });
 startGameButton.addEventListener('click', startGame);
+playAgainButton.addEventListener('click', startGame);
 restartButton.addEventListener('click', openSetup);
+changeSetupButton.addEventListener('click', openSetup);
 window.addEventListener('resize', resizeCanvas);
 
 openSetup();

@@ -24,7 +24,7 @@ body {
     margin: 0;
     padding: 0.5rem;
     overflow: hidden;
-    background: #111827 linear-gradient(to bottom, #1a2233, #0b0f19);
+    background: #0f172a radial-gradient(ellipse at top, #1e2a44, #0b1120);
     color: white;
     font-family: system-ui, sans-serif;
     line-height: 1.5;
@@ -39,21 +39,19 @@ main {
 /* --- Title bar --- */
 .game-header {
     flex-shrink: 0;
-    width: 100%;
-    max-width: 56rem;
-    margin: 0 auto 0.5rem;
-    padding: 0.25rem 0;
-    border-radius: 0.375rem;
-    background: linear-gradient(to bottom, #660000, #E8A23D 50%, #660000);
-    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.55));
+    margin-bottom: 0.5rem;
     text-align: center;
 }
 .game-header h1 {
-    color: #FFFFE0;
+    display: inline-block;
+    padding: 0 0.25rem;
+    background: linear-gradient(to right, #facc15, #f97316, #ef4444);
+    background-clip: text;
+    color: transparent;
     font-size: 1.875rem;
-    font-style: italic;
+    font-weight: 800;
+    letter-spacing: -0.02em;
     line-height: 1.2;
-    text-shadow: 0 0 5px #90ee90, 0 0 8px #90ee90;
 }
 
 /* --- Setup screen --- */
@@ -388,6 +386,7 @@ main {
     font-weight: 500;
 }
 #players-info {
+    position: relative; /* so the strip can measure where each card is */
     display: flex;
     flex-grow: 1;
     gap: 0.5rem;
@@ -408,12 +407,12 @@ main {
     padding: 0.5rem;
     border: 2px solid;
     border-radius: 0.5rem;
-    background-color: #6B7280;
+    background-color: #1f2937;
     transition: all 0.3s ease;
 }
 .player-card.active {
     transform: scale(1.02);
-    box-shadow: 0 0 10px 3px var(--player-color), 0 0 3px 1px var(--player-color-light);
+    box-shadow: 0 0 8px 1px var(--player-color);
 }
 .player-card.eliminated {
     opacity: 0.4;
@@ -443,7 +442,6 @@ main {
     min-width: 0;
     min-height: 0;
     border-radius: 0.5rem;
-    background: rgba(31, 41, 55, 0.3);
     overflow: hidden;
 }
 canvas {
@@ -472,7 +470,7 @@ canvas {
     justify-content: center;
     padding: 1rem;
     border-radius: 0.5rem;
-    background: rgba(0, 0, 0, 0.8);
+    background: rgba(11, 17, 32, 0.75);
     text-align: center;
 }
 #winner-text {
@@ -480,8 +478,24 @@ canvas {
     font-size: 2.25rem;
     line-height: 1.1;
 }
-#winner-overlay p {
+.winner-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+}
+.winner-buttons button {
+    padding: 0.75rem 1.5rem;
+    border-radius: 0.5rem;
+    background: #4b5563;
     font-size: 1.125rem;
+    font-weight: 700;
+}
+#play-again-button {
+    background: #16a34a;
+}
+.winner-buttons button:hover {
+    filter: brightness(1.15);
 }
 
 /* --- Large phone and up --- */
@@ -491,15 +505,14 @@ canvas {
 
 /* --- Tablet and up --- */
 @media (min-width: 768px) {
-    .game-header h1,
-    .setup-title { font-size: 3rem; line-height: 1; }
+    .game-header h1 { font-size: 3rem; line-height: 1.15; }
+    .setup-title { font-size: 2.25rem; }
     .setup-card-name { font-size: 1.125rem; }
     .type-toggle { font-size: 0.875rem; line-height: 1.25rem; }
     .color-display { height: 2rem; }
     #start-game-button { font-size: 1.5rem; line-height: 1.35; }
     .player-card { min-width: 140px; }
     #winner-text { font-size: 3.75rem; }
-    #winner-overlay p { font-size: 1.25rem; }
 }
 
 /* --- Desktop: player panel becomes a sidebar --- */

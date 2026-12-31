@@ -15,12 +15,12 @@ export const PLAYER_COLORS = [
     { name: 'Green', light: '#A7F3D0', main: '#4ADE80', dark: '#16A34A' },
     { name: 'Red', light: '#FCA5A5', main: '#EF4444', dark: '#7F1D1D' },
     { name: 'Blue', light: '#93C5FD', main: '#3B82F6', dark: '#1E3A8A' },
-    { name: 'Yellow', light: '#FDE08A', main: '#F59E0B', dark: '#78350F' },
+    { name: 'Yellow', light: '#FEF9C3', main: '#FACC15', dark: '#854D0E' },
     { name: 'Pink', light: '#FBCFE8', main: '#EC4899', dark: '#831843' },
     { name: 'Purple', light: '#DDD6FE', main: '#8B5CF6', dark: '#4C1D95' },
-    { name: 'Teal', light: '#5EEAD4', main: '#0D9488', dark: '#115E59' },
+    { name: 'Teal', light: '#5EEAD4', main: '#14B8A6', dark: '#115E59' },
     { name: 'White', light: '#FFFFFF', main: '#E5E7EB', dark: '#9CA3AF' },
-    { name: 'Black', light: '#9CA3AF', main: '#1F2937', dark: '#000000' }
+    { name: 'Orange', light: '#FED7AA', main: '#F97316', dark: '#7C2D12' }
 ];
 
 // How the game looks and sounds. Steph picked these on the test page (lab.html).

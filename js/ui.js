@@ -10,6 +10,8 @@ const playerSetupContainer = document.getElementById('player-setup-container');
 export const startGameButton = document.getElementById('start-game-button');
 const playersInfoDiv = document.getElementById('players-info');
 const messageArea = document.getElementById('message-area');
+export const playAgainButton = document.getElementById('play-again-button');
+export const changeSetupButton = document.getElementById('change-setup-button');
 export const restartButton = document.getElementById('restart-button');
 const notice = document.getElementById('notice');
 const soundButton = document.getElementById('sound-button');
@@ -26,9 +28,12 @@ const enableHolesToggle = document.getElementById('enable-holes-toggle');
 const enableSoundToggle = document.getElementById('enable-sound-toggle');
 const enableFastAnimToggle = document.getElementById('enable-fast-anim-toggle');
 
-// What the setup screen shows. It is kept between games.
+const SETUP_KEY = 'chain-reaction-setup';
+
+// What the setup screen shows. It is kept between games, and between visits.
 let setupPlayers = [];
 let chosenShape = 'Rectangle';
+loadSetup();
 
 gridWidthSlider.addEventListener('input', () => {
     gridWidthValue.textContent = gridWidthSlider.value;
@@ -38,6 +43,33 @@ gridHeightSlider.addEventListener('input', () => {
     gridHeightValue.textContent = gridHeightSlider.value;
     showBoardChoice();
 });
+
+function loadSetup() {
+    const saved = JSON.parse(localStorage.getItem(SETUP_KEY)) ?? {
+        players: [{ type: 'HUMAN', level: 'Novice', color: 'Red' }, { type: 'AI', level: 'Adept', color: 'Blue' }]
+    };
+    for (let id = 0; id < MAX_PLAYERS; id++) {
+        const { type = 'OFF', level = 'Novice', color } = saved.players[id] ?? {};
+        setupPlayers.push({ id, type, level, color: PLAYER_COLORS.find(c => c.name === color) ?? null });
+    }
+    if (!saved.shape) return;
+    chosenShape = saved.shape;
+    gridWidthSlider.value = gridWidthValue.textContent = saved.width;
+    gridHeightSlider.value = gridHeightValue.textContent = saved.height;
+    enableHolesToggle.checked = saved.holes;
+    enableFastAnimToggle.checked = saved.fast;
+}
+
+function saveSetup() {
+    localStorage.setItem(SETUP_KEY, JSON.stringify({
+        players: setupPlayers.map(({ type, level, color }) => ({ type, level, color: color?.name })),
+        shape: chosenShape,
+        width: gridWidthSlider.value,
+        height: gridHeightSlider.value,
+        holes: enableHolesToggle.checked,
+        fast: enableFastAnimToggle.checked
+    }));
+}
 
 // Redraws the shape buttons at the chosen size, and the advice below them.
 function showBoardChoice() {
@@ -107,17 +139,6 @@ export function showSetupScreen() {
     winnerOverlay.hidden = true;
     playerSetupContainer.innerHTML = '';
 
-    if (setupPlayers.length === 0) {
-        for (let i = 0; i < MAX_PLAYERS; i++) {
-            setupPlayers.push({
-                id: i,
-                color: null,
-                type: i < 2 ? 'HUMAN' : 'OFF', // HUMAN, AI, OFF
-                level: 'Novice'
-            });
-        }
-    }
-
     setupPlayers.forEach((player, i) => createPlayerSetupCard(i));
     updateSetupUI();
 }
@@ -147,13 +168,14 @@ export function showWinnerOverlay(player) {
 
 // The choices made on the setup screen, ready to start a game with.
 export function readSetup() {
+    saveSetup();
     return {
         gridWidth: parseInt(gridWidthSlider.value, 10),
         gridHeight: parseInt(gridHeightSlider.value, 10),
         shape: chosenShape,
         withHoles: enableHolesToggle.checked,
         speed: enableFastAnimToggle.checked ? 1.5 : 1,
-        players: setupPlayers.filter(p => p.type !== 'OFF' && p.color).map(p => ({
+        players: setupPlayers.filter(p => p.type !== 'OFF').map(p => ({
             color: p.color.main,
             lightColor: p.color.light,
             darkColor: p.color.dark,
@@ -208,8 +230,8 @@ function togglePlayerType(index) {
 
     if (player.type === 'OFF') {
         player.color = null;
-    } else if (player.type === 'AI' && !player.color) {
-        assignRandomColorToAI(player);
+    } else if (!player.color) {
+        giveFreeColor(player);
     }
     updateSetupUI();
 }
@@ -219,10 +241,8 @@ function setAILevel(index, levelName) {
     updateSetupUI();
 }
 
-function assignRandomColorToAI(player) {
-    const takenColors = setupPlayers.map(p => p.color?.name).filter(Boolean);
-    const availableColors = PLAYER_COLORS.filter(c => !takenColors.includes(c.name));
-    player.color = availableColors.length > 0 ? availableColors[Math.floor(Math.random() * availableColors.length)] : null;
+function giveFreeColor(player) {
+    player.color = PLAYER_COLORS.find(color => !setupPlayers.some(p => p.color === color));
 }
 
 function selectColorForPlayer(color, playerIndex) {
@@ -233,11 +253,10 @@ function selectColorForPlayer(color, playerIndex) {
     if (isTakenByHuman) return;
     
     const aiWithColor = setupPlayers.find(p => p.id !== playerIndex && p.type === 'AI' && p.color?.name === color.name);
-    if(aiWithColor) {
-        assignRandomColorToAI(aiWithColor);
-    }
-    
     player.color = color;
+    if(aiWithColor) {
+        giveFreeColor(aiWithColor);
+    }
     updateSetupUI();
 }
 
@@ -258,12 +277,12 @@ function updateSetupUI() {
 
         if (player.color) {
             colorDisplay.style.backgroundColor = player.color.main;
-            colorDisplay.style.color = player.color.name === 'White' || player.color.name === 'Yellow' ? '#1F2937' : 'white';
+            colorDisplay.style.color = ['White', 'Yellow', 'Green'].includes(player.color.name) ? '#1F2937' : 'white';
             colorDisplay.textContent = player.color.name;
         } else {
             colorDisplay.style.backgroundColor = '#374151';
             colorDisplay.style.color = 'white';
-            colorDisplay.textContent = player.type !== 'OFF' ? 'Select Color' : 'Off';
+            colorDisplay.textContent = 'Off';
         }
 
         swatchContainer.innerHTML = '';
@@ -297,8 +316,9 @@ function updateSetupUI() {
         }
     });
 
-    const configuredPlayers = setupPlayers.filter(p => p.type !== 'OFF' && p.color);
-    startGameButton.disabled = configuredPlayers.length < 2;
+    const canStart = setupPlayers.filter(p => p.type !== 'OFF').length >= 2;
+    startGameButton.disabled = !canStart;
+    startGameButton.textContent = canStart ? 'Start Game' : 'Turn on two players';
     showBoardChoice();
 }
 
@@ -337,12 +357,11 @@ export function updateUI(message) {
             playerCard.classList.add('active');
             playerCard.style.borderColor = player.color;
         } else {
-            playerCard.style.borderColor = '#4B5563';
+            playerCard.style.borderColor = 'transparent';
         }
 
         if (!player.isAlive) {
              playerCard.classList.add('eliminated');
-             playerCard.style.borderColor = '#374151';
         }
 
         const playerName = document.createElement('span');
@@ -355,18 +374,22 @@ export function updateUI(message) {
 
         const cellCountSpan = document.createElement('div');
         cellCountSpan.textContent = `Cells: ${player.cellCount}`;
-         if(player.isAlive && player.cellCount === stats.maxCells && stats.maxCells > 0) cellCountSpan.classList.add('highlight-green');
-         if(player.isAlive && player.cellCount === stats.minCells && stats.minCells !== Infinity) cellCountSpan.classList.add('highlight-red');
+         if(player.isAlive && player.cellCount === stats.maxCells && stats.minCells < stats.maxCells) cellCountSpan.classList.add('highlight-green');
+         if(player.isAlive && player.cellCount === stats.minCells && stats.minCells < stats.maxCells) cellCountSpan.classList.add('highlight-red');
 
         const atomCountSpan = document.createElement('div');
         atomCountSpan.textContent = `Atoms: ${player.atomCount}`;
-        if(player.isAlive && player.atomCount === stats.maxAtoms && stats.maxAtoms > 0) atomCountSpan.classList.add('highlight-green');
-        if(player.isAlive && player.atomCount === stats.minAtoms && stats.minAtoms !== Infinity) atomCountSpan.classList.add('highlight-red');
+        if(player.isAlive && player.atomCount === stats.maxAtoms && stats.minAtoms < stats.maxAtoms) atomCountSpan.classList.add('highlight-green');
+        if(player.isAlive && player.atomCount === stats.minAtoms && stats.minAtoms < stats.maxAtoms) atomCountSpan.classList.add('highlight-red');
 
         statsDiv.appendChild(cellCountSpan);
         statsDiv.appendChild(atomCountSpan);
         playerCard.appendChild(playerName);
         playerCard.appendChild(statsDiv);
         playersInfoDiv.appendChild(playerCard);
+        if (player === current) {
+            // Keep them in view when the strip is too long for the screen.
+            playersInfoDiv.scrollLeft = playerCard.offsetLeft - (playersInfoDiv.clientWidth - playerCard.offsetWidth) / 2;
+        }
     });
 }

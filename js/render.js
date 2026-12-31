@@ -1,7 +1,11 @@
 // Draws the board, atoms and explosions on the canvas.
 
 import { state } from './state.js';
-import { getNeighbors } from './rules.js';
+import { getNeighbors, getNeighborCount } from './rules.js';
+
+const CELL_COLOR = '#263449';
+const CELL_EDGE = '#3d4f6b';
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const SHORTEST_WAVE = 60; // milliseconds, however long the chain
 
@@ -25,11 +29,13 @@ export function resizeCanvas() {
     const cellH = Math.floor(containerHeight / height);
     state.cellSize = Math.min(cellW, cellH);
 
-    canvas.width = state.cellSize * width;
-    canvas.height = state.cellSize * height;
-
-    canvas.style.width = `${canvas.width}px`;
-    canvas.style.height = `${canvas.height}px`;
+    // Sharp screens have more than one real pixel to each CSS pixel.
+    const sharpness = window.devicePixelRatio || 1;
+    canvas.width = Math.round(state.cellSize * width * sharpness);
+    canvas.height = Math.round(state.cellSize * height * sharpness);
+    canvas.style.width = `${state.cellSize * width}px`;
+    canvas.style.height = `${state.cellSize * height}px`;
+    ctx.setTransform(sharpness, 0, 0, sharpness, 0, 0);
 
     drawGame();
 }
@@ -40,40 +46,27 @@ export function drawGame() {
     drawAtoms();
 }
 
+// Each cell is a rounded tile, tinted with its owner's colour.
 function drawGrid() {
-    const midGrey = '#9CA3AF';
-    const lightGrey = '#D1D5DB';
-    const darkGrey = '#374151';
-    const borderWidth = 2;
-
-    const { grid } = state.game;
-    for (let y = 0; y < grid.length; y++) {
-        for (let x = 0; x < grid[y].length; x++) {
-            if (grid[y][x] === null) continue;
-
-            const cellX = x * state.cellSize;
-            const cellY = y * state.cellSize;
-
-            ctx.fillStyle = midGrey;
-            ctx.fillRect(cellX, cellY, state.cellSize, state.cellSize);
-
-            ctx.strokeStyle = darkGrey;
-            ctx.lineWidth = borderWidth;
-            ctx.beginPath();
-            ctx.moveTo(cellX + borderWidth/2, cellY + borderWidth/2);
-            ctx.lineTo(cellX + borderWidth/2, cellY + state.cellSize - borderWidth/2);
-            ctx.lineTo(cellX + state.cellSize - borderWidth/2, cellY + state.cellSize - borderWidth/2);
-            ctx.stroke();
-
-            ctx.strokeStyle = lightGrey;
-            ctx.lineWidth = borderWidth;
-            ctx.beginPath();
-            ctx.moveTo(cellX + borderWidth/2, cellY + borderWidth/2);
-            ctx.lineTo(cellX + state.cellSize - borderWidth/2, cellY + borderWidth/2);
-            ctx.lineTo(cellX + state.cellSize - borderWidth/2, cellY + state.cellSize - borderWidth/2);
-            ctx.stroke();
+    const { grid, players } = state.game;
+    const size = state.cellSize;
+    const gap = Math.max(1, size * 0.03);
+    grid.forEach((row, y) => row.forEach((cell, x) => {
+        if (cell === null) return;
+        ctx.beginPath();
+        ctx.roundRect(x * size + gap, y * size + gap, size - gap * 2, size - gap * 2, size * 0.12);
+        ctx.fillStyle = CELL_COLOR;
+        ctx.fill();
+        if (cell.owner !== null) {
+            ctx.globalAlpha = 0.2;
+            ctx.fillStyle = players[cell.owner].color;
+            ctx.fill();
+            ctx.globalAlpha = 1;
         }
-    }
+        ctx.strokeStyle = CELL_EDGE;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+    }));
 }
 
 function drawAtoms() {
@@ -86,7 +79,8 @@ function drawAtoms() {
             const cell = grid[y][x];
             if (cell !== null && cell.owner !== null) {
                 const player = state.game.players[cell.owner];
-                drawAtomInCell(x, y, cell.atoms, player);
+                const isNearlyFull = cell.atoms === getNeighborCount(x, y, grid) - 1;
+                drawAtomInCell(x, y, cell.atoms, player, isNearlyFull);
             }
         }
     }
@@ -125,13 +119,21 @@ function getAtomPositions(x, y, atomCount) {
     return positions;
 }
 
-function drawAtomInCell(x, y, atomCount, player) {
+// Atoms in a cell that is one short of exploding tremble.
+function drawAtomInCell(x, y, atomCount, player, isNearlyFull) {
     if (atomCount === 0) return;
     const { color } = player;
     ctx.fillStyle = color;
     ctx.strokeStyle = color;
     ctx.lineWidth = Math.max(1, state.cellSize * 0.04);
     const positions = getAtomPositions(x, y, atomCount);
+    if (isNearlyFull && !reducedMotion.matches) {
+        const time = performance.now() / 70;
+        positions.forEach((pos, i) => {
+            pos.x += Math.sin(time + i * 2 + x) * state.cellSize * 0.018;
+            pos.y += Math.cos(time * 1.3 + i * 2 + y) * state.cellSize * 0.018;
+        });
+    }
 
     if(positions.length > 1) {
         for(let i = 0; i < positions.length; i++) {
