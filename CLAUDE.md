@@ -24,9 +24,9 @@ Then open http://localhost:8000. Stop it with Ctrl+C.
 - `js/ai.js`: the five AI levels. Entry point is `chooseMove(game)`.
 - `js/ai-worker.js`: runs `ai.js` in the background, so the page stays smooth.
 - `js/render.js`: canvas drawing and explosion animation.
-- `js/audio.js`: sound effects, generated with Web Audio.
-- `lab.html`, `css/lab.css`, `js/lab.js`: the test page for sounds, speeds and explosion styles. Not part of the game.
-- `js/sounds.js`: the sounds on offer there. Meant to replace `audio.js` once Steph has chosen.
+- `js/audio.js`: plays the game's sounds, and remembers if they are muted.
+- `lab.html`, `css/lab.css`, `js/lab.js`: the test page for sounds and speeds. Not part of the game.
+- `js/sounds.js`: all the sound effects, made with Web Audio. There are no sound files. `EFFECTS` in `state.js` says which ones the game uses, how loud, and how fast chains run.
 - `js/ui.js`: setup screen, player panel, messages, winner screen.
 - `js/game.js`: runs a game in the browser: clicks, AI turns and the timing of explosions.
 

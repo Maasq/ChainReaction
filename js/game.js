@@ -1,11 +1,11 @@
 // Runs the game in the browser: clicks, AI turns, and the timing of explosions.
 // The rules themselves are in rules.js. index.html loads this file.
 
-import { state } from './state.js';
-import { createGrid, createGame, canPlay, placeAtom, findExploding, explodeWave, endTurn, getNeighborCount } from './rules.js';
+import { state, EFFECTS } from './state.js';
+import { createGrid, createGame, canPlay, placeAtom, findExploding, explodeWave, endTurn } from './rules.js';
 import { chooseMove } from './ai.js';
-import { soundManager } from './audio.js';
-import { canvas, resizeCanvas, drawGame, drawExplosion, getCellFromCoordinates } from './render.js';
+import { play, startAudio } from './audio.js';
+import { canvas, resizeCanvas, drawGame, drawExplosion, waveLength, getCellFromCoordinates } from './render.js';
 import {
     startGameButton, restartButton, readSetup, updateUI, showNotice,
     showSetupScreen, showGameScreen, showWinnerOverlay
@@ -15,6 +15,8 @@ const AI_PAUSE = 750; // milliseconds, so you can follow what the AI does
 
 let lastInputTime = 0;
 let aiWorker = null;
+let speed = 1; // 2 is twice as fast
+let waveCount = 0; // waves so far in this turn's chain
 
 // Dropping state.game is what stops a game. Anything still waiting on a timer
 // or an animation checks that its own game is still the current one.
@@ -28,9 +30,8 @@ function openSetup() {
 
 function startGame() {
     const setup = readSetup();
-    soundManager.init();
-    soundManager.setMuted(!setup.soundOn);
-    state.animationSpeedMultiplier = setup.animationSpeedMultiplier;
+    startAudio();
+    speed = setup.speed;
 
     const grid = createGrid(setup.gridWidth, setup.gridHeight, setup.withHoles);
     const game = createGame(grid, setup.players, Math.floor(Math.random() * setup.players.length));
@@ -94,9 +95,9 @@ function handlePlayerClick(event) {
 
 function playMove(game, x, y) {
     state.acceptingClicks = false;
-    const isHuman = game.players[game.currentPlayerIndex].type === 'HUMAN';
     placeAtom(game, x, y);
-    soundManager.playPop(isHuman, game.grid[y][x].atoms, getNeighborCount(x, y, game.grid));
+    play('place');
+    waveCount = 0;
     continueTurn(game);
 }
 
@@ -104,14 +105,14 @@ function playMove(game, x, y) {
 function continueTurn(game) {
     const cells = findExploding(game.grid);
     if (cells.length > 0) {
-        soundManager.playExplosion();
-        state.explosion = { cells, startTime: performance.now() };
+        play('explosion');
+        state.explosion = { cells, startTime: performance.now(), length: waveLength(waveCount++, EFFECTS) / speed };
         return; // runFrame calls finishWave when the animation is over
     }
 
     const knockedOut = endTurn(game);
     if (knockedOut.length > 0) {
-        soundManager.playElimination(knockedOut.some(p => p.type === 'HUMAN'));
+        play('knockout');
         showNotice(`${knockedOut.map(p => p.name).join(' and ')} knocked out!`);
     }
     startTurn(game);
@@ -121,7 +122,7 @@ function finishWave(game) {
     explodeWave(game, state.explosion.cells);
     state.explosion = null;
     if (game.winner) {
-        soundManager.playWin();
+        play('win');
         showWinnerOverlay(game.winner);
         updateUI(`Congratulations ${game.winner.name} Player!`);
         drawGame();

@@ -1,22 +1,17 @@
-// The test page: try out sounds, speeds and explosion styles before they go
-// into the game. The chains use the real rules.
+// The test page: try out sounds and speeds before they go into the game. It starts
+// from the game's own settings, and the chains use the real rules and drawing.
 
-import { state, PLAYER_COLORS } from './state.js';
+import { state, EFFECTS, PLAYER_COLORS } from './state.js';
 import { createGrid, createGame, cloneGame, placeAtom, findExploding, explodeWave, getNeighbors } from './rules.js';
-import { canvas, resizeCanvas, drawGame, drawExplosion, drawSphere, getAtomPositions } from './render.js';
+import { resizeCanvas, drawGame, drawExplosion, waveLength } from './render.js';
 import { SOUNDS, playSound } from './sounds.js';
 
-const SHORTEST_WAVE = 60; // milliseconds, however long the chain
-const STYLES = ['Current', 'Flying atoms', 'Flying atoms with flash'];
 const SOUND_TITLES = { place: 'Placing an atom', explosion: 'Explosion', knockout: 'Player knocked out', win: 'Winning' };
-const DEFAULTS = {
-    style: 'Flying atoms', wave: 250, speedup: 6, volume: 70, rising: true,
-    place: 'Soft pop', explosion: 'Deep boom', knockout: 'Power down', win: 'Power chords'
-};
+const DEFAULTS = { ...EFFECTS, rising: false };
+const STORAGE_KEY = 'chain-reaction-lab-2';
 
 const $ = id => document.getElementById(id);
-const ctx = canvas.getContext('2d');
-let choices = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('chain-reaction-lab') || '{}') };
+let choices = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') };
 let audio = null;
 
 // --- Sound ---
@@ -78,10 +73,6 @@ function countWaves(game) {
     return waves;
 }
 
-function waveLength(wave) {
-    return Math.max(SHORTEST_WAVE, choices.wave * (1 - choices.speedup / 100) ** wave);
-}
-
 async function runChain(size) {
     const game = setUpBoard(size);
     state.game = game; // stops any chain still running
@@ -97,11 +88,10 @@ async function runChain(size) {
     let wave = 0;
     let cells;
     while (state.game === game && !game.winner && (cells = findExploding(game.grid)).length > 0) {
-        const length = waveLength(wave);
+        const length = waveLength(wave, choices);
         play('explosion', choices.rising ? 2 ** (Math.min(wave, 18) / 12) : 1);
-        state.explosion = { cells, startTime: performance.now() };
-        state.animationSpeedMultiplier = length / 370;
-        await animate(game, length, progress => drawWave(cells, progress));
+        state.explosion = { cells, startTime: performance.now(), length };
+        await animate(game, length, drawExplosion);
         if (state.game !== game) return;
         state.explosion = null;
         explodeWave(game, cells);
@@ -120,66 +110,30 @@ function animate(game, length, draw) {
     return new Promise(resolve => {
         requestAnimationFrame(function frame() {
             if (state.game !== game) return resolve();
-            const progress = Math.min((performance.now() - start) / length, 1);
             drawGame();
-            draw(progress);
-            if (progress < 1) requestAnimationFrame(frame);
+            draw();
+            if (performance.now() - start < length) requestAnimationFrame(frame);
             else resolve();
         });
     });
-}
-
-function drawWave(cells, progress) {
-    if (choices.style === 'Current') drawExplosion();
-    else cells.forEach(cell => drawFlyingAtoms(cell, progress, choices.style === STYLES[2]));
-}
-
-// The atoms pull together for a moment, then one flies to each neighbour.
-function drawFlyingAtoms({ x, y }, progress, withFlash) {
-    const PULL = 0.25;
-    const size = state.cellSize;
-    const { grid, players } = state.game;
-    const { color, lightColor, darkColor } = players[grid[y][x].owner];
-    const centre = { x: (x + 0.5) * size, y: (y + 0.5) * size };
-    const ball = (px, py, radius) => drawSphere(px, py, radius * size, color, lightColor, darkColor);
-
-    if (progress < PULL) {
-        const pull = progress / PULL;
-        getAtomPositions(x, y, grid[y][x].atoms).forEach(p =>
-            ball(p.x + (centre.x - p.x) * pull, p.y + (centre.y - p.y) * pull, 0.15 + 0.03 * pull));
-        return;
-    }
-
-    const flight = (progress - PULL) / (1 - PULL);
-    const distance = 1 - (1 - flight) ** 2; // fast at first, then slowing
-    if (withFlash) {
-        ctx.globalAlpha = (1 - flight) * 0.8;
-        ctx.fillStyle = lightColor;
-        ctx.beginPath();
-        ctx.arc(centre.x, centre.y, size * (0.2 + 0.5 * distance), 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = 1;
-    }
-    getNeighbors(x, y, grid).forEach(n =>
-        ball(centre.x + (n.x - x) * size * distance, centre.y + (n.y - y) * size * distance, 0.15));
 }
 
 // --- Choices ---
 
 function choose(change) {
     choices = { ...choices, ...change };
-    localStorage.setItem('chain-reaction-lab', JSON.stringify(choices));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(choices));
     showChoices();
 }
 
-function addButtons(container, kind, names, onPick = () => {}) {
-    names.forEach(name => {
+function addSoundButtons(container, kind) {
+    Object.keys(SOUNDS[kind]).forEach(name => {
         const button = document.createElement('button');
         button.textContent = name;
         button.dataset.kind = kind;
         button.addEventListener('click', () => {
             choose({ [kind]: name });
-            onPick();
+            play(kind);
         });
         container.append(button);
     });
@@ -197,20 +151,18 @@ function showChoices() {
     $('speedup-value').textContent = `${choices.speedup}% a wave`;
     $('volume-value').textContent = `${choices.volume}%`;
     $('summary').value = [
-        `Explosion style: ${choices.style}`,
         `Wave time: ${choices.wave} ms, speeding up ${choices.speedup}% a wave`,
         `Volume: ${choices.volume}%, rising pitch: ${choices.rising ? 'yes' : 'no'}`,
         ...Object.keys(SOUNDS).map(kind => `${SOUND_TITLES[kind]}: ${choices[kind]}`)
     ].join('\n');
 }
 
-addButtons($('styles'), 'style', STYLES, () => runChain('medium'));
 Object.keys(SOUNDS).forEach(kind => {
     const title = document.createElement('h3');
     const buttons = document.createElement('div');
     title.textContent = SOUND_TITLES[kind];
     buttons.className = 'buttons';
-    addButtons(buttons, kind, Object.keys(SOUNDS[kind]), () => play(kind));
+    addSoundButtons(buttons, kind);
     $('sounds').append(title, buttons);
 });
 ['wave', 'speedup', 'volume'].forEach(id =>

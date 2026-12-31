@@ -1,6 +1,9 @@
 // Draws the board, atoms and explosions on the canvas.
 
 import { state } from './state.js';
+import { getNeighbors } from './rules.js';
+
+const SHORTEST_WAVE = 60; // milliseconds, however long the chain
 
 export const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -89,7 +92,7 @@ function drawAtoms() {
     }
 }
 
-export function getAtomPositions(x, y, atomCount) {
+function getAtomPositions(x, y, atomCount) {
     const centerX = x * state.cellSize + state.cellSize / 2;
     const centerY = y * state.cellSize + state.cellSize / 2;
     const offset = state.cellSize * 0.18;
@@ -151,7 +154,7 @@ function drawAtomInCell(x, y, atomCount, player) {
     positions.forEach(pos => drawSphere(pos.x, pos.y, radius, player.color, player.lightColor, player.darkColor));
 }
 
-export function drawSphere(x, y, radius, color, lightColor, darkColor) {
+function drawSphere(x, y, radius, color, lightColor, darkColor) {
     ctx.shadowColor = 'rgba(0, 0, 0, 0.4)';
     ctx.shadowBlur = 5;
     ctx.shadowOffsetX = state.cellSize * 0.04;
@@ -177,40 +180,39 @@ function drawLine(pos1, pos2) {
     ctx.stroke();
 }
 
+// How long a wave should take, in milliseconds. Waves get quicker as a chain grows.
+export function waveLength(wave, { wave: first, speedup }) {
+    return Math.max(SHORTEST_WAVE, first * (1 - speedup / 100) ** wave);
+}
+
 // Draws the wave of explosions in progress. Returns true once it has finished.
 export function drawExplosion() {
-    const { cells, startTime } = state.explosion;
-    const totalDuration = 370 * state.animationSpeedMultiplier;
-    const progress = Math.min((performance.now() - startTime) / totalDuration, 1);
-    cells.forEach(({ x, y }) => drawExplodingCell(x, y, progress));
+    const { cells, startTime, length } = state.explosion;
+    const progress = Math.min((performance.now() - startTime) / length, 1);
+    cells.forEach(cell => drawExplodingCell(cell, progress));
     return progress >= 1;
 }
 
-// The atoms pull together, grow into one ball, then flash.
-function drawExplodingCell(x, y, progress) {
-    const cell = state.game.grid[y][x];
-    const { color, lightColor, darkColor } = state.game.players[cell.owner];
-    const centerX = x * state.cellSize + state.cellSize / 2;
-    const centerY = y * state.cellSize + state.cellSize / 2;
-    const baseRadius = state.cellSize * 0.15;
-    const maxRadius = state.cellSize * 0.3;
-    const p1End = 170 / 370;
-    const p2End = 270 / 370;
+// The atoms pull together for a moment, then one flies to each neighbour.
+function drawExplodingCell({ x, y }, progress) {
+    const PULL = 0.25; // the share of the time spent pulling together
+    const size = state.cellSize;
+    const { grid, players } = state.game;
+    const { color, lightColor, darkColor } = players[grid[y][x].owner];
+    const centre = { x: (x + 0.5) * size, y: (y + 0.5) * size };
+    const ball = (px, py, radius) => drawSphere(px, py, radius * size, color, lightColor, darkColor);
 
-    if (progress < p1End) {
-        const converge = progress / p1End;
-        getAtomPositions(x, y, cell.atoms).forEach(pos => {
-            drawSphere(pos.x + (centerX - pos.x) * converge, pos.y + (centerY - pos.y) * converge,
-                baseRadius, color, lightColor, darkColor);
-        });
-    } else if (progress < p2End) {
-        const grow = (progress - p1End) / (p2End - p1End);
-        drawSphere(centerX, centerY, baseRadius + (maxRadius - baseRadius) * grow, color, lightColor, darkColor);
-    } else {
-        const isFlashOn = Math.floor((progress - p2End) / (1 - p2End) * 8) % 2 === 0;
-        drawSphere(centerX, centerY, maxRadius,
-            isFlashOn ? lightColor : color, isFlashOn ? '#FFFFFF' : lightColor, darkColor);
+    if (progress < PULL) {
+        const pull = progress / PULL;
+        getAtomPositions(x, y, grid[y][x].atoms).forEach(p =>
+            ball(p.x + (centre.x - p.x) * pull, p.y + (centre.y - p.y) * pull, 0.15 + 0.03 * pull));
+        return;
     }
+
+    const flight = (progress - PULL) / (1 - PULL);
+    const distance = 1 - (1 - flight) ** 2; // fast at first, then slowing
+    getNeighbors(x, y, grid).forEach(n =>
+        ball(centre.x + (n.x - x) * size * distance, centre.y + (n.y - y) * size * distance, 0.15));
 }
 
 export function getCellFromCoordinates(event) {

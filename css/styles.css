@@ -253,7 +253,8 @@ main {
 
 /* --- Main buttons --- */
 #start-game-button,
-#restart-button {
+#restart-button,
+#sound-button {
     flex-shrink: 0;
     border-radius: 0.5rem;
     box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
@@ -275,9 +276,14 @@ main {
     background: #6b7280;
     cursor: not-allowed;
 }
-#restart-button {
-    width: 100%;
+.game-buttons {
+    display: flex;
+    gap: 0.5rem;
     margin-top: auto;
+}
+#restart-button,
+#sound-button {
+    flex: 1;
     padding: 0.5rem 1rem;
     background: #4f46e5;
     font-size: 0.875rem;
@@ -286,7 +292,14 @@ main {
 #restart-button:hover {
     background: #4338ca;
 }
-#restart-button:active {
+#sound-button {
+    background: #4b5563;
+}
+#sound-button:hover {
+    background: #6b7280;
+}
+#restart-button:active,
+#sound-button:active {
     transform: scale(0.95);
 }
 
@@ -469,6 +482,5 @@ canvas {
     }
     .player-name { font-size: 1.125rem; line-height: 1.75rem; }
     .player-stats { margin-top: 0; font-size: 0.875rem; line-height: 1.25rem; text-align: right; }
-    #restart-button { padding: 0.75rem 1rem; font-size: 1rem; line-height: 1.5rem; }
-    #restart-button:hover { transform: scale(1.05); }
+    #restart-button, #sound-button { padding: 0.75rem 1rem; font-size: 1rem; line-height: 1.5rem; }
 }

@@ -1,9 +1,9 @@
-// Sound effects to choose from on the test page (lab.html). Each is a function
-// of a "desk", which has two instruments: tone and noise.
+// The sound effects. The game uses the ones named in EFFECTS (state.js), and the
+// test page (lab.html) offers them all. Each is a function of a "desk", which has two instruments: tone and noise.
 
 export const SOUNDS = {
     place: {
-        'Current': d => d.tone({ from: 750, to: 600, length: 0.1, volume: 0.3 }),
+        'Original': d => d.tone({ from: 750, to: 600, length: 0.1, volume: 0.3 }),
         'Soft pop': d => d.tone({ from: 280, to: 620, length: 0.07, volume: 0.4 }),
         'Wood tap': d => {
             d.tone({ shape: 'triangle', from: 900, to: 500, length: 0.05, volume: 0.5 });
@@ -20,7 +20,7 @@ export const SOUNDS = {
         'Arcade blip': d => d.tone({ shape: 'square', from: 520, to: 780, length: 0.07, volume: 0.12 })
     },
     explosion: {
-        'Current': d => {
+        'Original': d => {
             d.tone({ shape: 'triangle', from: 150, to: 40, length: 0.3, volume: 0.5 });
             d.noise({ from: 800, to: 100, length: 0.3, volume: 0.3 });
         },
@@ -48,7 +48,7 @@ export const SOUNDS = {
         }
     },
     knockout: {
-        'Current': d => [523, 392, 311, 262].forEach((note, i) =>
+        'Falling notes': d => [523, 392, 311, 262].forEach((note, i) =>
             d.tone({ from: note, length: 0.15, volume: 0.2, delay: i * 0.15 })),
         'Power down': d => d.tone({ shape: 'sawtooth', from: 440, to: 40, length: 0.8, volume: 0.22 }),
         'Gong': d => [110, 164, 233, 311].forEach((note, i) =>
@@ -57,7 +57,7 @@ export const SOUNDS = {
             d.tone({ shape: 'sawtooth', from: note, to: note * 0.94, length: i === 3 ? 0.7 : 0.25, volume: 0.15, delay: i * 0.28 }))
     },
     win: {
-        'Current': d => [523, 659, 784, 1047].forEach((note, i) =>
+        'Rising notes': d => [523, 659, 784, 1047].forEach((note, i) =>
             d.tone({ from: note, length: 0.4, volume: 0.2, delay: i * 0.1 })),
         'Fanfare': d => [[392, 0, 0.14], [392, 0.15, 0.14], [392, 0.3, 0.14], [523, 0.45, 0.4], [466, 0.85, 0.2], [523, 1.05, 0.9]]
             .forEach(([note, delay, length]) => [1, 1.26, 1.5].forEach(step =>

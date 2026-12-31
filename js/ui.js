@@ -1,5 +1,6 @@
 // Everything on the page except the canvas: setup screen, player panel, messages.
 
+import { isMuted, setMuted } from './audio.js';
 import { state, MAX_PLAYERS, AI_LEVELS, PLAYER_COLORS } from './state.js';
 
 const setupScreen = document.getElementById('setup-screen');
@@ -10,6 +11,7 @@ const playersInfoDiv = document.getElementById('players-info');
 const messageArea = document.getElementById('message-area');
 export const restartButton = document.getElementById('restart-button');
 const notice = document.getElementById('notice');
+const soundButton = document.getElementById('sound-button');
 const winnerOverlay = document.getElementById('winner-overlay');
 const winnerText = document.getElementById('winner-text');
 const roundCounterArea = document.getElementById('round-counter-area');
@@ -30,6 +32,22 @@ gridWidthSlider.addEventListener('input', () => {
 gridHeightSlider.addEventListener('input', () => {
     gridHeightValue.textContent = gridHeightSlider.value;
 });
+
+// The switch on the setup screen and the button in the game do the same thing.
+function setSound(on) {
+    setMuted(!on);
+    showSound();
+}
+
+function showSound() {
+    enableSoundToggle.checked = !isMuted();
+    soundButton.textContent = isMuted() ? 'Sound: off' : 'Sound: on';
+    soundButton.setAttribute('aria-pressed', !isMuted());
+}
+
+enableSoundToggle.addEventListener('change', () => setSound(enableSoundToggle.checked));
+soundButton.addEventListener('click', () => setSound(isMuted()));
+showSound();
 
 export function showSetupScreen() {
     setupScreen.hidden = false;
@@ -81,8 +99,7 @@ export function readSetup() {
         gridWidth: parseInt(gridWidthSlider.value, 10),
         gridHeight: parseInt(gridHeightSlider.value, 10),
         withHoles: enableHolesToggle.checked,
-        soundOn: enableSoundToggle.checked,
-        animationSpeedMultiplier: enableFastAnimToggle.checked ? 0.75 : 1.0,
+        speed: enableFastAnimToggle.checked ? 1.5 : 1,
         players: setupPlayers.filter(p => p.type !== 'OFF' && p.color).map(p => ({
             color: p.color.main,
             lightColor: p.color.light,

@@ -23,10 +23,20 @@ export const PLAYER_COLORS = [
     { name: 'Black', light: '#9CA3AF', main: '#1F2937', dark: '#000000' }
 ];
 
+// How the game looks and sounds. Steph picked these on the test page (lab.html).
+export const EFFECTS = {
+    wave: 220,  // milliseconds for the first wave of a chain
+    speedup: 3, // how much shorter each wave is than the last, as a percentage
+    volume: 70, // percent
+    place: 'Soft pop',
+    explosion: 'Deep boom',
+    knockout: 'Falling notes',
+    win: 'Fanfare'
+};
+
 export const state = {
     game: null,      // the game being played (see createGame in rules.js), or null on the setup screen
-    explosion: null, // the wave being animated: { cells, startTime }
+    explosion: null, // the wave being animated: { cells, startTime, length }
     acceptingClicks: false,
-    animationSpeedMultiplier: 1.0,
     cellSize: 0
 };

@@ -6,8 +6,8 @@ Version 0.5. Last updated: 31 December 2026
 1. **Done:** split into files, remove Tailwind, Google Fonts and the background photo, write these notes.
 2. **Done:** rules rebuilt in `rules.js` with tests. Fixed: the freeze, restarting during an AI turn, bad hole boards, winner stats, the knock-out message, the round number, and the board blanking when resized on the winner screen.
 3. **Done:** AI rebuilt in `ai.js` with tests. It uses the real rules, takes winning moves, and runs in the background.
-4. **In progress:** animation, sound and mute. `lab.html` is a test page where Steph picks sounds, speeds and an explosion style. Next: build Steph's choices into the game, with mute buttons.
-5. Board shapes and size advice.
+4. **Done:** flying atoms, quicker waves, new sounds and a sound button, using the choices Steph made on the test page (`lab.html`).
+5. **Next:** board shapes and size advice.
 6. Online play.
 7. Music and final polish.
 
@@ -21,7 +21,7 @@ AI levels, two players. On a 6x7 board: Adept beat Novice 100 of 100, Veteran be
 - The board may look soft on phone screens.
 
 ## Ideas agreed or suggested
-- Separate mute buttons for music and effects, usable during play. Music as MP3, rock, with the licence checked for each track.
+- Music needs its own mute button, separate from the sound button. Music as MP3, rock, with the licence checked for each track.
 - Big boards: warn, don't block. First guess to playtest: about 70 cells for 2 players, 90 for 3, 110 for 4, 140 for 5 or 6.
 - Board shapes: square cells only for now, drawn as text maps. Every cell must be reachable and have at least two neighbours. Hexagons and triangles are a possible future.
 - Online: Cloudflare was suggested for hosting and game rooms, with friends joining by link. Not decided.
